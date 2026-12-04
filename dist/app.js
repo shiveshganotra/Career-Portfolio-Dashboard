@@ -813,7 +813,7 @@ function achievementEditor() {
       field("Achievement title","title",item.title,{required:true,placeholder:"Give this achievement a short name"})+
       selectField("Experience","role",item.role ?? "",[["","Select an experience"],...state.roles.map(role=>[role.id,role.company+" · "+role.title])],{required:true})+
       field("Achievement date","date",item.date,{type:"date",required:true})+
-      selectField("Category","category",item.category ?? "Leadership",categories.map(category=>[category,category]))+
+      selectField("Category","category",item.category ?? "Leadership",[...new Set([...categories,item.category].filter(Boolean))].map(category=>[category,category]))+
     '</div></section>'+
     (original?'<section class="panel achievement-original"><h2>Previous résumé bullet</h2><p>'+e(original)+'</p><small>Use this as the source for your XYZ rewrite.</small></section>':"")+
     '<div class="xyz-method-cards">'+cards.map(card=>
