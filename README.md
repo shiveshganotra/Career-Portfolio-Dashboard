@@ -2,6 +2,8 @@
 
 A local-first workspace for your career: keep every role, achievement and skill in one place, then build tailored résumés and cover letters from it.
 
+![Career Portfolio Dashboard overview, shown in Demo mode](docs/screenshots/overview.png)
+
 - **Start a New Portfolio**: upload an old résumé (PDF, DOCX or TXT) to pre-fill your roles, achievements, skills and profile, or start from scratch. The résumé is read locally in your browser and you review the results before anything is saved.
 - **Experience, Achievements, Roles, Skills**: one library of everything you've done, with metrics and sources
 - **Résumé builder and Saved résumés**: pick the roles, achievements and skills for each target job; export or upload résumés
@@ -11,6 +13,28 @@ A local-first workspace for your career: keep every role, achievement and skill 
 - **Optional AI help**: live job search, job matching and achievement rewrites (XYZ format) when you connect an OpenAI API key
 
 Every section starts blank, so you begin with a clean slate. **Demo** in the sidebar opens a demo version of the whole dashboard, filled in with a sample profile built from public information about Elon Musk (not affiliated with or endorsed by him; the cover letter and saved jobs are fictional templates), at `http://127.0.0.1:58325/?demo`. In demo mode a banner at the top lets you exit, and nothing you change is saved. The demo data lives in `dist/seed.js`.
+
+## Screenshots
+
+All screenshots show **Demo mode**, which fills every section with a sample profile built from public information. Your own portfolio starts blank.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/setup.png" alt="Setup screen with the recommended Demo and the privacy note"><br><b>Get started.</b> Try the Demo first, then start your own portfolio. Your data stays on your computer.</td>
+    <td width="50%"><img src="docs/screenshots/new-portfolio.png" alt="Start a new portfolio dialog"><br><b>Start a new portfolio.</b> Import an old résumé (PDF, DOCX or TXT) or start from scratch.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/achievements.png" alt="Achievements table with impact and résumé readiness"><br><b>Achievements.</b> Every accomplishment with its date, role, category, impact and résumé readiness.</td>
+    <td><img src="docs/screenshots/achievement-editor.png" alt="Achievement editor with X, Y and Z fields"><br><b>XYZ achievement editor.</b> Turn a bullet into Outcome (X), Measurement (Y) and Approach (Z), with tips and examples.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/resume-builder.png" alt="Résumé builder with ATS score and live preview"><br><b>Résumé builder.</b> Pick content for a target job and watch the résumé and its ATS readability score update live.</td>
+    <td><img src="docs/screenshots/saved-resumes.png" alt="Saved résumés with ATS readability score"><br><b>Saved résumés.</b> Keep a version per job, each with its ATS readability score.</td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/saved-jobs.png" alt="Saved jobs with status tracking"><br><b>Saved jobs.</b> Save postings, track their status and tailor a résumé or cover letter to each one.</td>
+  </tr>
+</table>
 
 ## Privacy
 
