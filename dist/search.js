@@ -41,7 +41,7 @@ function duplicateInterestedRole(job, exceptId="") {
       item.company.trim().toLowerCase()===job.company.trim().toLowerCase()));
 }
 function interestedRoleLogo(item) {
-  const initials=item.company.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('').toUpperCase();
+  const initials=(item.company.match(/[\p{L}\p{N}]+/gu)||[]).slice(0,2).map(word=>Array.from(word)[0]).join('').toUpperCase();
   return '<span class="interested-company-logo company-initials" aria-hidden="true">'+e(initials)+'</span>';
 }
 function roleAnalysis(value) {
@@ -325,7 +325,8 @@ function editInterestedRole(id="", posting=null) {
       }
       interestedRoleFilter.query="";interestedRoleFilter.status="";
       if(form.isConnected)dialog.close();
-      refreshSearchView();
+      if(view()==="overview"){dashboardStatus="";render();document.querySelector('[data-action="add-interested-role"]')?.focus();}
+      else refreshSearchView();
     } catch(error){warning.textContent=error.message;warning.hidden=false;}
   });
 }

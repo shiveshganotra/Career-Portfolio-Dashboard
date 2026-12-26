@@ -8,14 +8,17 @@ project = Path(__file__).resolve().parent
 source = project / "dist"
 html = (source / "index.html").read_text(encoding="utf-8")
 
-css = (source / "style.css").read_text(encoding="utf-8")
+html = html.replace('<link rel="stylesheet" href="visuals.css">', '')
+css = "\n".join((source / name).read_text(encoding="utf-8") for name in ("style.css", "visuals.css"))
+font_data = base64.b64encode((source / "vendor/fonts/InterVariable.woff2").read_bytes()).decode("ascii")
+css = css.replace('url("vendor/fonts/InterVariable.woff2")', 'url("data:font/woff2;base64,' + font_data + '")')
 html = html.replace('<link rel="stylesheet" href="style.css">', f"<style>\n{css}\n</style>")
 
 parsers = {name: base64.b64encode((source / "vendor" / name).read_bytes()).decode("ascii")
            for name in ("pdf.mjs", "pdf.worker.mjs", "mammoth.browser.min.js")}
 html = html.replace("</head>", "<script>window.careerParserSources=" + json.dumps(parsers) + ";</script>\n</head>")
 licenses = "\n\n".join((source / "vendor" / name).read_text(encoding="utf-8")
-                       for name in ("PDFJS-LICENSE.txt", "MAMMOTH-LICENSE.txt"))
+                       for name in ("PDFJS-LICENSE.txt", "MAMMOTH-LICENSE.txt", "fonts/INTER-LICENSE.txt"))
 html = html.replace("</head>", '<script type="text/plain" id="parser-license-notices">' +
                     licenses.replace("</script", "<\\/script") + "</script>\n</head>")
 

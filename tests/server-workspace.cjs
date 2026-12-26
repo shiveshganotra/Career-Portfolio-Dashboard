@@ -24,7 +24,7 @@ function client(copy){
   setTimeout:()=>0,clearTimeout(){},window:{addEventListener(){},scrollTo(){}},location:{hash:'#overview'},
   localStorage:{getItem:()=>local,setItem(){throw Error('Unexpected browser storage write');}},
   document:{addEventListener(name,fn){(events[name]??=[]).push(fn);},querySelector(sel){
-   if(!nodeMap.has(sel))nodeMap.set(sel,{value:'',innerHTML:'',hidden:true,open:false,isConnected:true,elements:{},setAttribute(){},removeAttribute(){},close(){this.open=false;},showModal(){this.open=true;},querySelector(s){return env.document.querySelector(s);},querySelectorAll(){return [];},addEventListener(name,fn){this[name]=fn;}});
+   if(!nodeMap.has(sel))nodeMap.set(sel,{value:'',innerHTML:'',hidden:true,open:false,isConnected:true,elements:{},focus(){this.focused=true;},setAttribute(){},removeAttribute(){},close(){this.open=false;},showModal(){this.open=true;},querySelector(s){return env.document.querySelector(s);},querySelectorAll(){return [];},addEventListener(name,fn){this[name]=fn;}});
    return nodeMap.get(sel);
   },querySelectorAll(){return [];}}
  });
@@ -34,6 +34,26 @@ function client(copy){
 }
 const event=(target)=>({target,preventDefault(){}});
 (async()=>{
+ const demo=client();
+ vm.runInContext(fs.readFileSync(path.join(src,'seed.js'),'utf8'),demo.env);
+ demo.run('demoWorkspace()');
+ const overview=demo.run('overview()');
+ assert.match(overview,/83%/);
+ assert.match(overview,/10 of 12 achievements ready/);
+ assert.equal((overview.match(/class="plain pending-edit"/g)||[]).length,2);
+ assert.equal((overview.match(/class="plain recent-job"/g)||[]).length,3);
+ demo.run('state.interestedRoles[0].status="Archived"');
+ assert.equal(demo.run('portfolioJobs().length'),2);
+ demo.run('dashboardStatus="Interviewing"');
+ assert.match(demo.run('recentJobs()'),/No jobs in this stage/);
+ demo.run('actions["reset-jobs"]()');
+ assert.equal(demo.run('dashboardStatus'),"");
+ assert.equal(demo.node("#overview-status").focused,true);
+ demo.run('actions["readiness-list"]()');
+ assert.equal(demo.run('collectionFilter.readiness'),'pending');
+ assert.equal((demo.run('collectionResults("achievements")').match(/<td class="achievement-number"/g)||[]).length,2);
+ assert.equal(writes,0);
+ console.log('Passed overview readiness, review shortcuts, active job counts, stage filtering and reset.');
  const a=client(legacy), b=client({...legacy,interestedRoles:[makeJob('old','Browser-only job')]});
  await a.run('readServerWorkspace()');await b.run('readServerWorkspace()');
  assert.equal(writes,0);

@@ -113,7 +113,7 @@ function duplicateInterestedRole(job, exceptId="") {
       item.company.trim().toLowerCase()===job.company.trim().toLowerCase()));
 }
 function interestedRoleLogo(item) {
-  const initials=item.company.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('').toUpperCase();
+  const initials=(item.company.match(/[\p{L}\p{N}]+/gu)||[]).slice(0,2).map(word=>Array.from(word)[0]).join('').toUpperCase();
   return '<span class="interested-company-logo company-initials" aria-hidden="true">'+e(initials)+'</span>';
 }
 function roleAnalysis(value) {
@@ -397,7 +397,8 @@ function editInterestedRole(id="", posting=null) {
       }
       interestedRoleFilter.query="";interestedRoleFilter.status="";
       if(form.isConnected)dialog.close();
-      refreshSearchView();
+      if(view()==="overview"){dashboardStatus="";render();document.querySelector('[data-action="add-interested-role"]')?.focus();}
+      else refreshSearchView();
     } catch(error){warning.textContent=error.message;warning.hidden=false;}
   });
 }
@@ -1814,6 +1815,12 @@ function deleteCoverLetter(id) {
 "use strict";
 
 const paths = {
+  pin:'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/>',
+  compass:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5Z"/>',
+  down:'<path d="m6 9 6 6 6-6"/>',
+  bookmark:'<path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-4Z"/>',
   layers:'<path d="m12 2 10 5-10 5L2 7l10-5Zm-10 10 10 5 10-5M2 17l10 5 10-5"/>',
   lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
@@ -2164,29 +2171,92 @@ function overviewNextStep(ready) {
   if (!ready) return state.achievements.length
     ? ["Get an achievement résumé-ready","Complete one existing achievement so you can use it in your résumé.",navBtn("Review achievements","achievements","quiet")]
     : ["Add your first achievement","Record an outcome from your experience so you have evidence to use in your résumé.",navBtn("Go to Achievements","achievements","quiet")];
-  if (!savedResumeRecords().length) return ["Build your first résumé","You have an achievement ready. Tailor it to a role that interests you.",btn("Open résumé builder","new-resume",{variant:"quiet"})];
+  if (!savedResumeRecords().length) return ["Build your first résumé","You have résumé-ready material. Tailor it to a role that interests you.",btn("Open résumé builder","new-resume",{variant:"quiet"})];
   if (!interestedRoles().length) return ["Save a job you want to review","Keep its posting and your notes together in one place.",navBtn("Go to Roles","roles","quiet")];
-  return ["Tailor a résumé for a saved job","Pick a saved job and review which of your achievements best fit the role.",navBtn("View saved jobs","roles","quiet")];
+  return ["Tailor a résumé for a saved job","Pick a saved job and review which of your achievements best fit the role.",btn("View saved jobs","all-jobs",{variant:"quiet"})];
 }
 
-function overview() {
-  const current = state.roles.find(role => role.current) ?? state.roles[0];
-  const ready = state.achievements.filter(eligibleAchievement).length;
-  const [nextTitle,nextText,nextAction] = overviewNextStep(ready);
-  const metrics = [
-    ["Experience",state.roles.length,"Career roles","brief","experience"],
-    ["Achievements",state.achievements.length,ready+" ready for résumé","award","achievements"],
-    ["Skills",state.skills.length,"Areas of expertise","tag","skills"],
-    ["Saved résumés",savedResumeRecords().length,"Tailored versions","file","saved"]
-  ];
-  return head("Career Portfolio Dashboard","") +
-    '<div class="overview-paths" aria-label="Choose where to start">'+
-      '<section class="panel overview-path"><div><h2>Build a résumé</h2><p>Turn your experience and achievements into a tailored résumé.</p></div>'+btn("Build a résumé","new-resume",{variant:"primary",symbol:"file"})+'</section>'+
-      '<section class="panel overview-path"><div><h2>Save a job</h2><p>Keep a posting and your notes together in Saved jobs.</p></div>'+navBtn("Save a job","roles","","brief")+'</section>'+
-    '</div><section class="panel overview-next" aria-label="Recommended next step"><div><span>Recommended next step</span><h2>'+e(nextTitle)+'</h2><p>'+e(nextText)+'</p></div>'+nextAction+'</section>'+
-    (current?'<section class="hero"><div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="orbit"></div><div class="orbit"></div><div class="orbit"></div><span class="orbit-point first"></span><span class="orbit-point last"></span></div><div class="hero-content"><div class="hero-label">'+icon("brief")+(current.current?'CURRENT ROLE':'EXPERIENCE')+'</div>'+(state.profile.name.trim()?'<p class="hero-name">'+e(state.profile.name.trim())+'</p>':'')+'<h2>'+e(current.title)+'</h2><p>'+[current.company,current.location,current.dates].filter(Boolean).map(e).join(' <span>·</span> ')+'</p>'+navBtn("View experience","experience","hero-button")+'</div></section>':'')+
-    '<div class="metrics">'+metrics.map(([label,count,sub,symbol,link])=>'<a href="#'+link+'" class="metric"><div class="metric-top"><span class="metric-icon">'+icon(symbol)+'</span><span>'+e(label)+'</span></div><strong>'+count+'</strong><small>'+e(sub)+'</small></a>').join("")+'</div>';
+function vista() {
+  // A small, deterministic engraving. Keep detail out of the text column.
+  let seed=336;
+  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+  function ridge(start,color,amplitude,freq,trees) {
+    let line='', forest='', y=start;
+    for(let x=0;x<=1040;x+=3){
+      const h=start+amplitude*(.56*Math.sin(x/freq+start)+.34*Math.cos(x/47+start/9)+.13*Math.sin(x/18+start))+3*Math.sin(x/7)+rand()*3;
+      y=.38*y+.62*h;
+      line+='L'+x+' '+Math.round(y);
+      if(trees && rand()>.23){
+        const z=Math.round(trees*(.2+rand()*.8)), w=Math.round(z*.23);
+        forest+='M'+x+' '+Math.round(y+4)+'l-'+w+' 0 '+w+' -'+z+' '+w+' '+z+'z';
+      }
+    }
+    return '<path fill="'+color+'" d="M0 280'+line+'V285H0Z'+forest+'"/>';
+  }
+  return '<svg class="ridge" viewBox="0 0 1024 280" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><defs>'+
+    '<linearGradient id="sky" x2="0.25" y2="1"><stop stop-color="#4f9082"/><stop offset=".58" stop-color="#b1d6b4"/><stop offset="1" stop-color="#f5dbaa"/></linearGradient>'+
+    '<linearGradient id="veil"><stop stop-color="#113d32"/><stop offset=".27" stop-color="#123e34" stop-opacity=".98"/><stop offset=".61" stop-color="#104539" stop-opacity=".64"/><stop offset=".86" stop-color="#225741" stop-opacity="0"/></linearGradient>'+
+    '<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".63" numOctaves="3" stitchTiles="stitch"/></filter></defs>'+
+    '<path fill="url(#sky)" d="M0 0h1024v280H0z"/><circle cx="881" cy="94" r="42" fill="#ffefbd"/>'+
+    ridge(129,'#95b89c',35,77,0)+ridge(150,'#6a9c85',45,62,0)+ridge(174,'#417d6b',44,80,6)+ridge(206,'#225b4d',69,96,15)+ridge(254,'#103f36',58,101,29)+
+    '<path fill="url(#veil)" d="M0 0h1024v280H0z"/><path filter="url(#grain)" opacity=".12" d="M0 0h1024v280H0z"/></svg>';
 }
+// Keep the landscape in the navigation so it does not displace the work.
+document.querySelector(".sidebar-end")?.insertAdjacentHTML?.("beforebegin", '<div class="range" aria-hidden="true">'+vista()+'</div>');
+function portfolioJobs() {
+  return interestedRoles().filter(j=>j.status!=='Archived').sort((a,b)=>(Date.parse(b.added_at)||0)-(Date.parse(a.added_at)||0));
+}
+let dashboardStatus='';
+function recentJobs(){
+  const matches=portfolioJobs().filter(job=>!dashboardStatus || job.status===dashboardStatus);
+  const jobs=matches.slice(0,4);
+  const range=matches.length>4?'Showing 4 of '+matches.length+' jobs':matches.length+(matches.length===1?' job':' jobs');
+  return jobs.length ? '<span class="sr-only">'+range+'</span>'+jobs.map(job=>{
+    const mark=job.company.match(/[\p{L}\p{N}]+/gu)?.slice(0,2).map(word=>Array.from(word)[0]).join('').toUpperCase() || '•';
+    return '<div class="job-line"><button type="button" class="plain recent-job" data-action="inspect-job" data-id="'+e(job.id)+'">'+
+      '<span class="company-mark" aria-hidden="true">'+e(mark)+'</span><span class="job-summary"><strong>'+e(job.title)+'</strong><small>'+e(job.company)+(job.location?' · '+e(job.location):'')+'</small></span>'+
+      '<span class="job-stage stage-'+interestedRoleStatuses.indexOf(job.status)+'">'+e(job.status)+'</span>'+icon("chevron")+'</button></div>';
+  }).join('') : '<div class="job-none">'+(dashboardStatus?'No jobs in this stage. '+btn('Show all','reset-jobs',{variant:'quiet'}):'Save a job to track it here. '+btn('Add job','add-interested-role',{variant:'quiet'}))+'</div>';
+}
+function overview() {
+  const current=state.roles.find(role=>role.current) ?? state.roles[0];
+  const count=state.achievements.length, ready=state.achievements.filter(eligibleAchievement).length;
+  const jobs=portfolioJobs(), percent=count?Math.round(100*ready/count):0;
+  const metrics=[
+    ["Experience",state.roles.length,"brief","experience"],
+    ["Achievements",count,"award","achievements"],
+    ["Skills",state.skills.length,"tag","skills"],
+    ["Saved résumés",savedResumeRecords().length,"file","saved"]
+  ];
+  const [title,text,action]=overviewNextStep(ready);
+  const name=state.profile.name.trim();
+  const meta=current?[[current.location,"pin"],[current.dates,"calendar"]].filter(([v])=>v).map(([v,key])=>'<span>'+icon(key)+e(v)+'</span>').join(''):'';
+  const summary=metrics.map(([label,n,symbol,route])=>'<a href="#'+route+'" class="summary-item"><span>'+icon(symbol)+e(label)+'</span><strong>'+n+'</strong>'+icon("chevron")+'</a>').join('');
+  const pending=state.achievements.filter(a=>!eligibleAchievement(a));
+  const shortcuts=pending.slice(0,2).map(item=>
+    '<button class="plain pending-edit" data-action="edit-achievement" data-id="'+e(item.id)+'" title="'+e(eligibilityLabel(item))+'"><span>'+e(item.title||'Untitled achievement')+'</span>'+icon('pen')+'</button>').join('');
+  const ratio = count ? 100*ready/count : 0;
+  const ticks = count && count<=32 ? count : 1;
+  const progress=count?
+    '<div class="ratio"><strong class="progress-value">'+percent+'%</strong><span>'+ready+' of '+count+' achievements ready</span></div>'+
+    '<div class="segments" aria-hidden="true" style="--filled:'+ratio+'%;--ticks:'+ticks+'"></div>':
+    '<p class="no-progress">Add an achievement to check its readiness.</p>';
+  const readiness='<section class="sheet readiness"><div class="sheet-head"><h2>Résumé readiness</h2><button class="plain info-button" data-action="readiness-info" aria-label="How readiness is calculated">'+icon("info")+'</button></div>'+
+    progress+(pending.length?'<h3 class="pending-label">'+pending.length+' to review</h3>'+shortcuts:count?'<p class="all-ready">'+icon('check')+' Every achievement is ready to use.</p>':'')+
+    '<button class="plain sheet-link" data-action="readiness-list">'+(pending.length?'Review achievements':'View achievements')+icon("chevron")+'</button></section>';
+  const profile='<div class="person"><h1>'+e(name||"Your portfolio")+'</h1>'+
+    (current?'<a class="current-role" href="#experience">'+e(current.title)+(current.company?' at '+e(current.company):'')+icon("chevron")+'</a><div class="where">'+meta+'</div>':navBtn("Add experience","experience"))+'</div>';
+  const matching=jobs.filter(job=>!dashboardStatus || job.status===dashboardStatus).length;
+  return '<div class="dashboard" id="overview">'+
+    '<div class="page-head">'+profile+'<div class="button-group">'+btn("Save a job","add-interested-role",{symbol:"plus"})+btn("Build a résumé","new-resume",{variant:"primary",symbol:"file"})+'</div></div>'+
+    '<section class="summary-row" aria-label="Portfolio summary">'+summary+'</section>'+
+    '<div class="workspace-grid">'+
+    '<section class="sheet jobs-sheet"><div class="sheet-head"><h2>Saved jobs <span class="small-count" title="Active jobs in this filter">'+matching+'</span></h2>'+
+    '<label class="stage-choice"><span class="sr-only">Filter jobs by stage</span><select id="overview-status"><option value="">All stages</option>'+interestedRoleStatuses.filter(s=>s!=="Archived").map(s=>'<option'+(dashboardStatus===s?' selected':'')+'>'+e(s)+'</option>').join('')+'</select>'+icon("down")+'</label></div>'+
+    '<div id="recent-jobs" aria-live="polite">'+recentJobs()+'</div><button class="plain sheet-link" data-action="browse-jobs">'+(dashboardStatus?'View matching jobs':'View all saved jobs')+icon("chevron")+'</button></section>'+
+    readiness+'</div><section class="next-step" aria-label="Recommended next step"><span class="next-symbol">'+icon("compass")+'</span><div><h2>'+e(title)+'</h2><p>'+e(text)+'</p></div>'+action+'</section></div>';
+}
+
 function sortAchievementTable(items) {
   const value = item => {
     if (achievementSort.key === "experience") {
@@ -2225,9 +2295,10 @@ function experience() {
 }
 function filters(viewName) {
   const placeholder = viewName === "skills" ? "Search skills" : "Search achievements";
+  const readinessFilter=viewName==="achievements"?'<label><span class="sr-only">Résumé readiness</span><select id="readiness"><option value="">All achievements</option><option value="pending"'+(collectionFilter.readiness==="pending"?" selected":"")+'>Needs review</option><option value="ready"'+(collectionFilter.readiness==="ready"?" selected":"")+'>Résumé ready</option></select></label>':"";
   const roleFilter = collectionFilter.role ? btn("Clear role filter", "clear-role-filter") : "";
-  const filterCategories=viewName==='skills'?skillCategoryNames():categories;
-  return '<div class="filters"><label class="input-icon">'+icon("search")+'<input type="search" id="collection-search" aria-label="'+placeholder+'" placeholder="'+placeholder+'" value="'+e(collectionFilter.query)+'"></label><label><span class="sr-only">Category</span><select id="collection-category"><option value="">All categories</option>'+filterCategories.map(category=>'<option'+(category===collectionFilter.category?" selected":"")+'>'+e(category)+'</option>').join("")+'</select></label>'+roleFilter+'</div>';
+  const filterCategories=viewName==='skills'?skillCategoryNames():[...new Set([...categories,...state.achievements.map(a=>a.category).filter(Boolean)])];
+  return '<div class="filters"><label class="input-icon">'+icon("search")+'<input type="search" id="collection-search" aria-label="'+placeholder+'" placeholder="'+placeholder+'" value="'+e(collectionFilter.query)+'"></label><label><span class="sr-only">Category</span><select id="collection-category"><option value="">All categories</option>'+filterCategories.map(category=>'<option'+(category===collectionFilter.category?" selected":"")+'>'+e(category)+'</option>').join("")+'</select></label>'+readinessFilter+roleFilter+'</div>';
 }
 function skillCategory(skill) {return skill.category.trim() || 'Other';}
 function skillCategoryNames(items=state.skills) {
@@ -2251,7 +2322,7 @@ function skillsResults(items) {
 }
 function collectionResults(name) {
   const query = collectionFilter.query.toLowerCase().trim();
-  const items = state[name].filter(item=> (!collectionFilter.role || item.role===collectionFilter.role) &&
+  const items = state[name].filter(item=> (!collectionFilter.readiness || eligibleAchievement(item)===(collectionFilter.readiness==="ready")) && (!collectionFilter.role || item.role===collectionFilter.role) &&
     (!collectionFilter.category || (name==='skills'?skillCategory(item):item.category)===collectionFilter.category) &&
     [item.title,item.name,item.detail,item.metric,item.date,item.outcome,item.measurement,item.approach,item.source,item.category,roleById(item.role)?.company,roleById(item.role)?.title].filter(Boolean).join(" ").toLowerCase().includes(query));
   if (name === "achievements") return achievementTable(items);
@@ -2412,6 +2483,21 @@ function openUploadedResume(item,page=1) {
     '<a class="button primary" href="'+e(url)+'" download="'+e(attachment.name)+'">Download original</a></div>');
   dialog.addEventListener("close",()=>URL.revokeObjectURL(url),{once:true});
 }
+if(typeof window.matchMedia==="function"){
+  document.addEventListener("keydown",()=>document.documentElement.classList.add("keyboard"),true);
+  document.addEventListener("pointerdown",()=>document.documentElement.classList.remove("keyboard"),true);
+}
+function syncOverviewOrder(){
+  const grid=document.querySelector(".workspace-grid");
+  if(!grid || !window.matchMedia) return;
+  const first=grid.querySelector(window.matchMedia("(max-width: 940px)").matches?".readiness":".jobs-sheet");
+  if (first && grid.firstElementChild!==first) {
+    const active=document.activeElement;
+    grid.prepend(first);
+    if(first.contains(active)) active.focus({preventScroll:true});
+  }
+}
+window.matchMedia?.("(max-width: 940px)")?.addEventListener?.("change",syncOverviewOrder);
 function render() {
   const name = view();
   document.querySelector("#crumb").textContent = titles[name];
@@ -2421,6 +2507,7 @@ function render() {
   const workspaceVisible=!browserWorkspaceReadable || workspaceRevision>0 || (workspaceStatus==="offline" && !!legacyWorkspace);
   main.innerHTML = '<p id="workspace-status" class="job-error" role="status" hidden></p>'+
     (workspaceVisible ? ({overview,experience,achievements:()=>collection("achievements"),achievement:achievementEditor,skills:()=>collection("skills"),roles:searchPage,builder,saved,"cover-letters":()=>coverLettersPage()})[name]() : newWorkspaceIntro());
+  if(name==="overview") syncOverviewOrder();
   showWorkspaceStatus();
   if(name==="saved" && workspaceStatus==="ready")queueMicrotask(atsScanPending);
 }
@@ -2810,6 +2897,23 @@ function confirmDelete(title,message,callback) {
   document.querySelector("#confirm-delete").addEventListener("click",callback,{once:true});
 }
 const actions = {
+  "reset-jobs":()=>{dashboardStatus="";render();document.querySelector("#overview-status").focus();},
+  "all-jobs":()=>{dashboardStatus="";actions["browse-jobs"]();},
+  "browse-jobs":()=>{rolesPane="saved";savedJobReview=null;interestedRoleFilter.query="";interestedRoleFilter.status=dashboardStatus;go("roles");},
+  "inspect-job":id=>{
+    const job=interestedRoles().find(j=>j.id===id);
+    if(!job)return;
+    rolesPane="saved"; interestedRoleFilter.query="";interestedRoleFilter.status="";
+    savedJobReview={id,source:jobSearch.source,report:localJobReport(job),matching:false,error:""};
+    window.addEventListener('hashchange',()=>{
+      const detail=document.querySelector("#job-details");
+      detail?.scrollIntoView({block:"start"}); detail?.focus({preventScroll:true});
+    },{once:true});
+    go("roles");
+  },
+  "readiness-info":()=>modal("Résumé readiness",'<div class="dialog-body guidance"><p>This is the share of your achievements that the résumé builder can use.</p><p>Each one needs a linked experience, a valid date, an outcome, a measurement and an approach. Resolve any review flags or placeholders first.</p><p>Your résumé’s ATS readability score is separate.</p></div>'),
+  "readiness-list":()=>{collectionFilter={view:'achievements',query:'',category:'',readiness:state.achievements.some(a=>!eligibleAchievement(a))?'pending':''};go('achievements');},
+
   "upload-resume":uploadResume,
   "new-cover-letter":()=>editCoverLetter(),
   "upload-cover-letter":()=>uploadCoverLetter(),
@@ -2820,6 +2924,7 @@ const actions = {
   "delete-cover-letter":id=>deleteCoverLetter(id),
   profile, data:manageData, close:()=>dialog.close(), menu:()=>{
     const open = document.body.classList.toggle("nav-open");
+    if(open)document.querySelector("nav [aria-current]")?.focus();
     document.querySelector("#menu").setAttribute("aria-expanded",String(open));
   },
   search:()=>modal("Search portfolio",'<div class="dialog-body"><label class="input-icon">'+icon("search")+'<input id="global-search" type="search" placeholder="Search portfolio" aria-label="Search portfolio" autofocus></label><div id="global-results">'+searchResults("")+'</div></div>'),
@@ -2881,9 +2986,13 @@ const actions = {
 document.addEventListener("click",event=>{
   const button=event.target.closest("[data-action]");
   if (button) actions[button.dataset.action]?.(button.dataset.id);
+  if (document.body?.classList.contains("nav-open") && !event.target.closest("#menu") && (!event.target.closest(".sidebar") || event.target.closest("a,button"))) actions.menu();
   if (event.target===dialog) dialog.close();
 });
 document.addEventListener("keydown",event=>{
+  if(event.key==="Escape" && !dialog.open && document.body?.classList.contains("nav-open")){
+    actions.menu();document.querySelector("#menu").focus();
+  }
   if ((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k") {
     event.preventDefault();actions.search();
   }
@@ -2906,6 +3015,16 @@ document.addEventListener("input",event=>{
 });
 document.addEventListener("change",event=>{
   const target=event.target;
+  if(target.id==="overview-status"){
+    dashboardStatus=target.value;
+    document.querySelector(".jobs-sheet .small-count").textContent=portfolioJobs().filter(job=>!dashboardStatus || job.status===dashboardStatus).length;
+    document.querySelector("#recent-jobs").innerHTML=recentJobs();
+    document.querySelector('[data-action="browse-jobs"]').firstChild.textContent=dashboardStatus?'View matching jobs':'View all saved jobs';
+  }
+  if(target.id==="readiness"){
+    collectionFilter.readiness=target.value;
+    document.querySelector('#collection-results').innerHTML=collectionResults(view());
+  }
   if (target.id==="collection-category") {
     collectionFilter.category=target.value;
     document.querySelector("#collection-results").innerHTML=collectionResults(view());
@@ -3004,8 +3123,15 @@ window.addEventListener("hashchange",()=>{
 });
 if(DEMO_MODE) {
   document.body.classList.add("demo-mode");
-  document.body.insertAdjacentHTML("afterbegin",'<div class="demo-banner" role="region" aria-label="Demo mode">'+icon("eye")+
-    '<span><strong>Demo mode</strong> · Sample profile built from public information about Elon Musk (not affiliated or endorsed). Changes are not saved.</span><a href="'+e(EXIT_DEMO_URL)+'">Click here to exit</a></div>');
+  document.body.insertAdjacentHTML("afterbegin",
+    '<div class="demo-banner" role="region" aria-label="Demo mode">'+icon("eye")+
+    '<strong>Demo mode</strong><span class="demo-context">Sample profile based on public information about Elon Musk (not affiliated or endorsed).</span>'+
+    '<span class="demo-warning">Changes are not saved.</span><a href="'+e(EXIT_DEMO_URL)+'">Exit demo</a></div>');
+  const link=document.querySelector(".demo-link");
+  link.innerHTML=icon("info")+"About the demo";
+  link.removeAttribute("href");link.setAttribute("role","button");link.tabIndex=0;
+  link.addEventListener("click",()=>modal("About the demo",'<div class="dialog-body guidance"><p>CPD’s sample portfolio uses public information about Elon Musk. It is unaffiliated and is not endorsed by him or his companies. The jobs and cover letter are fictional examples.</p><p>Changes reset on reload.</p></div>'));
+  link.addEventListener("keydown",event=>{if(["Enter"," "].includes(event.key)){event.preventDefault();link.click();}});
   demoWorkspace();workspaceRevision=1;workspaceStatus="ready";
   render();
   if(location.protocol==="http:" || location.protocol==="https:")refreshCareerConnection();

@@ -29,7 +29,7 @@ CPD_PORTFOLIO_DIR=/tmp/cpd-dev python3 server.py
 
 ## Make changes
 
-- Front-end source lives in `dist/` (`app.js`, `search.js`, `ats.js`, `cover-letters.js`, `resume-*.js`, `style.css`). Demo data is in `dist/seed.js`.
+- Front-end source lives in `dist/` (`app.js`, `search.js`, `ats.js`, `cover-letters.js`, `resume-*.js`, `style.css`, `visuals.css`). Demo data is in `dist/seed.js`.
 - After editing JavaScript, rebuild the bundle the server loads:
 
   ```bash
