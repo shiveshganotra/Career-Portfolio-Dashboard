@@ -8,8 +8,8 @@ project = Path(__file__).resolve().parent
 source = project / "dist"
 html = (source / "index.html").read_text(encoding="utf-8")
 
-html = html.replace('<link rel="stylesheet" href="visuals.css">', '')
-css = "\n".join((source / name).read_text(encoding="utf-8") for name in ("style.css", "visuals.css"))
+html = html.replace('<link rel="stylesheet" href="dashboard.css">', '')
+css = "\n".join((source / name).read_text(encoding="utf-8") for name in ("style.css", "dashboard.css"))
 font_data = base64.b64encode((source / "vendor/fonts/InterVariable.woff2").read_bytes()).decode("ascii")
 css = css.replace('url("vendor/fonts/InterVariable.woff2")', 'url("data:font/woff2;base64,' + font_data + '")')
 html = html.replace('<link rel="stylesheet" href="style.css">', f"<style>\n{css}\n</style>")

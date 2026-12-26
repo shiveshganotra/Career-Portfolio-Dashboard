@@ -2,7 +2,7 @@
 
 Keep your experience, achievements and skills on your computer and use them to build tailored résumés and cover letters.
 
-The **Visuals V3 overview** shows your four most recent active jobs and the share of achievements ready for your résumé. Filter jobs by stage, open a posting or select an unfinished achievement to edit it. On smaller screens, résumé readiness appears first.
+The dashboard shows your four most recent active jobs and how many achievements are ready for your résumé. You can filter jobs by stage, open a posting or edit an achievement that needs more detail.
 
 ![Career Portfolio Dashboard overview, shown in Demo mode](docs/screenshots/overview.png)
 
