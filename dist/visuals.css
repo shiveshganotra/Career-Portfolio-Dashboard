@@ -214,7 +214,8 @@ button:disabled{cursor:not-allowed;opacity:.6}
  .sidebar{background:var(--land);color:var(--white);border:0;padding:24px 16px 16px}
  .sidebar .brand-mark,.sidebar .avatar{background:var(--nav-focus);color:var(--land)}
  .sidebar .brand{letter-spacing:-.02em}
- .sidebar .nav-label,.sidebar .credit,.sidebar .profile small,.sidebar .profile-icon{color:var(--nav-sub)}
+ .sidebar .nav-label,.sidebar .profile small,.sidebar .profile-icon{color:var(--nav-sub)}
+ .sidebar .credit{color:#84a69b}
  .sidebar .brand-block{margin-bottom:28px}
  .sidebar .nav-label{margin-bottom:8px}
  .sidebar .nav-label.second{margin-top:16px}
@@ -279,7 +280,7 @@ button:disabled{cursor:not-allowed;opacity:.6}
  .next-step .next-symbol svg{width:23px;height:23px}
  .next-step .button.quiet{margin-left:auto;padding:8px 8px}
  .next-step p{margin-top:2px}
- .sidebar .brand-block .credit:hover{color:var(--white)}
+ .sidebar .credit:is(:hover,:focus-visible){color:var(--white)}
  @media(min-width:941px) and (max-height:820px){
   main:has(.dashboard){padding-block:20px}
   .dashboard .page-head{margin-bottom:16px}
